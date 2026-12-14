@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" role="img" aria-labelledby="title description">
   <title id="title">How often the higher-rated team won</title>
   <desc id="description">On 95 held-out matches, the favorite won 7 of 16 when the rating gap was below 0.20, 13 of 17 from 0.20 to below 0.40, 25 of 27 from 0.40 to below 0.60, and 35 of 35 at 0.60 or higher.</desc>
-  <rect width="800" height="460" fill="#102730"/>
+  <rect width="800" height="460" fill="#ffffff"/>
   <g font-family="system-ui, sans-serif">
-    <text x="46" y="58" fill="#dfefaa" font-size="17" font-weight="700" letter-spacing="2">DUPR MATCH STUDY · HOLDOUT DATA</text>
-    <text x="46" y="108" fill="#f7f5ef" font-size="34" font-weight="700">How often did favorites win?</text>
-    <g fill="#cce1dc" font-size="19">
+    <text x="46" y="58" fill="#223e85" font-size="17" font-weight="700" letter-spacing="2">95 HELD-OUT MATCHES</text>
+    <text x="46" y="108" fill="#1b1d21" font-size="34" font-weight="700">How often did favorites win?</text>
+    <g fill="#555961" font-size="19">
       <text x="48" y="175">Gap &lt; 0.20</text><text x="48" y="237">0.20–&lt;0.40</text><text x="48" y="299">0.40–&lt;0.60</text><text x="48" y="361">0.60 or more</text>
     </g>
-    <g fill="#24444a">
-      <rect x="190" y="154" width="420" height="26" rx="5"/><rect x="190" y="216" width="420" height="26" rx="5"/><rect x="190" y="278" width="420" height="26" rx="5"/><rect x="190" y="340" width="420" height="26" rx="5"/>
+    <g fill="#e9edf5">
+      <rect x="190" y="154" width="420" height="26"/><rect x="190" y="216" width="420" height="26"/><rect x="190" y="278" width="420" height="26"/><rect x="190" y="340" width="420" height="26"/>
     </g>
-    <g fill="#b8d96f">
-      <rect x="190" y="154" width="184" height="26" rx="5"/><rect x="190" y="216" width="321" height="26" rx="5"/><rect x="190" y="278" width="389" height="26" rx="5"/><rect x="190" y="340" width="420" height="26" rx="5"/>
+    <g fill="#395797">
+      <rect x="190" y="154" width="184" height="26"/><rect x="190" y="216" width="321" height="26"/><rect x="190" y="278" width="389" height="26"/><rect x="190" y="340" width="420" height="26"/>
     </g>
-    <g fill="#f7f5ef" font-size="19" font-weight="600">
+    <g fill="#1b1d21" font-size="19" font-weight="600">
       <text x="634" y="175">44% · 7/16</text><text x="634" y="237">76% · 13/17</text><text x="634" y="299">93% · 25/27</text><text x="634" y="361">100% · 35/35</text>
     </g>
-    <text x="46" y="422" fill="#cce1dc" font-size="17">Observed rates from 95 later matches. Not a forecast for any one match.</text>
+    <text x="46" y="422" fill="#555961" font-size="17">Gap = difference in teams’ average pre-match ratings.</text>
   </g>
 </svg>

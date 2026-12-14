@@ -92,22 +92,25 @@ guard let doc = PDFDocument(url: paper), doc.pageCount == 1, doc.string?.contain
 
 let w = 1200, h = 630
 guard let canvas = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { fatalError("Social canvas unavailable") }
-canvas.setFillColor(ink.cgColor)
+let cardPaper = NSColor(srgbRed: 0.973, green: 0.969, blue: 0.953, alpha: 1)
+let cardBlue = NSColor(srgbRed: 0.133, green: 0.243, blue: 0.522, alpha: 1)
+canvas.setFillColor(cardPaper.cgColor)
 canvas.fill(CGRect(x: 0, y: 0, width: w, height: h))
-canvas.setStrokeColor(NSColor(srgbRed:0.22,green:0.35,blue:0.35,alpha:1).cgColor)
-canvas.setLineWidth(2)
-canvas.stroke(CGRect(x: 790, y: 113, width: 348, height: 404))
-canvas.move(to: CGPoint(x: 790, y: 315)); canvas.addLine(to: CGPoint(x: 1138, y: 315))
-canvas.move(to: CGPoint(x: 875, y: 113)); canvas.addLine(to: CGPoint(x: 875, y: 517))
-canvas.move(to: CGPoint(x: 1053, y: 113)); canvas.addLine(to: CGPoint(x: 1053, y: 517))
-canvas.strokePath()
-canvas.setFillColor(lime.cgColor)
-canvas.fillEllipse(in: CGRect(x: 994, y: 372, width: 30, height: 30))
-printLine(canvas, "C A L V I N H U Y N H . D E V", 76, 507, 20, .semibold, lime)
-printLine(canvas, "Calvin Huynh", 72, 353, 104, .bold, ivory)
-printLine(canvas, "Data analytics, software", 78, 240, 45, .medium, ivory)
-printLine(canvas, "and machine learning", 78, 184, 45, .medium, ivory)
-printLine(canvas, "SELECTED PROJECTS  /  TWIN CITIES, MN", 80, 92, 18, .semibold, lime)
+canvas.setFillColor(cardBlue.cgColor)
+canvas.fill(CGRect(x: 80, y: 505, width: 1040, height: 3))
+canvas.fill(CGRect(x: 80, y: 121, width: 1040, height: 1))
+printLine(canvas, "University of Minnesota · Computer Science", 82, 439, 24, .semibold, cardBlue)
+canvas.saveGState()
+canvas.textMatrix = .identity
+canvas.textPosition = CGPoint(x: 77, y: 286)
+let title = NSAttributedString(string: "Calvin Huynh", attributes: [
+    .font: NSFont(name: "Georgia", size: 112) ?? NSFont.systemFont(ofSize: 112),
+    .foregroundColor: ink
+])
+CTLineDraw(CTLineCreateWithAttributedString(title), canvas)
+canvas.restoreGState()
+printLine(canvas, "Data analytics, software & applied AI", 82, 212, 40, .medium, ink)
+printLine(canvas, "calvinhuynh.dev", 82, 68, 22, .semibold, cardBlue)
 guard let img = canvas.makeImage(), let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) else { fatalError("Could not encode preview") }
 try png.write(to: card)
 
