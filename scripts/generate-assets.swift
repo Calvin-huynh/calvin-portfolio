@@ -20,76 +20,162 @@ func printLine(_ c: CGContext, _ text: String, _ x: CGFloat, _ y: CGFloat, _ siz
     CTLineDraw(line, c)
 }
 
-var page = CGRect(x: 0, y: 0, width: 612, height: 792)
+// Match the original résumé: A4, black serif type, contact details at right,
+// rule-underlined headings, and right-aligned dates and locations.
+var page = CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
 guard let pdf = CGContext(paper as CFURL, mediaBox: &page, [kCGPDFContextTitle: "Calvin Huynh | Résumé", kCGPDFContextAuthor: "Calvin Huynh"] as CFDictionary) else { fatalError("Could not create PDF") }
 pdf.beginPDFPage(nil)
-let x: CGFloat = 43
-func line(_ text: String, at y: CGFloat, size: CGFloat = 10.4, weight: NSFont.Weight = .regular, color: NSColor = ink) {
-    printLine(pdf, text, x, y, size, weight, color)
+let left: CGFloat = 42
+let right: CGFloat = 553
+var y: CGFloat = 755
+func serif(_ size: CGFloat, _ style: String = "") -> NSFont {
+    let name = style.isEmpty ? "TimesNewRomanPSMT" : "TimesNewRomanPS-" + style + "MT"
+    return NSFont(name: name, size: size) ?? NSFont(name: "Times-Roman", size: size) ?? .systemFont(ofSize: size)
 }
-func section(_ heading: String, at y: CGFloat) {
-    line(heading, at: y, size: 11, weight: .bold, color: accent)
-    pdf.setStrokeColor(NSColor(srgbRed: 0.76, green: 0.82, blue: 0.80, alpha: 1).cgColor)
-    pdf.setLineWidth(0.7)
-    pdf.move(to: CGPoint(x: x, y: y - 5))
-    pdf.addLine(to: CGPoint(x: 569, y: y - 5))
+func makeLine(_ text: String, _ font: NSFont) -> CTLine {
+    CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black]))
+}
+func lineWidth(_ text: String, _ font: NSFont) -> CGFloat { CGFloat(CTLineGetTypographicBounds(makeLine(text, font), nil, nil, nil)) }
+func draw(_ text: String, _ x: CGFloat, _ baseline: CGFloat, _ font: NSFont) {
+    pdf.textMatrix = .identity
+    pdf.textPosition = CGPoint(x: x, y: baseline)
+    CTLineDraw(makeLine(text, font), pdf)
+}
+func rightLine(_ text: String, _ baseline: CGFloat, _ font: NSFont) {
+    draw(text, right - lineWidth(text, font), baseline, font)
+}
+func rightLinks(_ links: [(String, String)], _ baseline: CGFloat) {
+    let font = serif(9.8)
+    let separator = "  |  "
+    var x = right - lineWidth(links.map { $0.0 }.joined(separator: separator), font)
+    for (i, pair) in links.enumerated() {
+        let width = lineWidth(pair.0, font)
+        draw(pair.0, x, baseline, font)
+        if let url = URL(string: pair.1) {
+            pdf.setURL(url as CFURL, for: CGRect(x: x, y: baseline - 2, width: width, height: 12))
+        }
+        x += width
+        if i < links.count - 1 {
+            draw(separator, x, baseline, font)
+            x += lineWidth(separator, font)
+        }
+    }
+}
+func heading(_ title: String) {
+    draw(title, left, y, serif(12.1, "Bold"))
+    pdf.setStrokeColor(NSColor.black.cgColor)
+    pdf.setLineWidth(0.45)
+    pdf.move(to: CGPoint(x: left, y: y - 1.5))
+    pdf.addLine(to: CGPoint(x: right, y: y - 1.5))
     pdf.strokePath()
+    y -= 15
 }
-func detail(_ title: String, _ text: [String], at y: CGFloat) {
-    line(title, at: y, size: 10.7, weight: .semibold)
-    for (i, body) in text.enumerated() { line(body, at: y - 14 - CGFloat(i) * 13, color: slate) }
+func bullet(_ text: String) {
+    let font = serif(10.7)
+    let start = left + 15
+    var row = ""
+    draw("–", left + 6, y, font)
+    for word in text.split(separator: " ") {
+        let next = row.isEmpty ? String(word) : row + " " + word
+        if !row.isEmpty && lineWidth(next, font) > right - start {
+            draw(row, start, y, font)
+            y -= 12.3
+            row = String(word)
+        } else {
+            row = next
+        }
+    }
+    if !row.isEmpty { draw(row, start, y, font); y -= 12.3 }
 }
-line("Calvin Huynh", at: 737, size: 34, weight: .bold)
-line("DATA ANALYTICS  /  SOFTWARE ENGINEERING  /  MACHINE LEARNING", at: 714, size: 10.2, weight: .bold, color: accent)
-line("Twin Cities, MN   ·   calvinhuynh2005@gmail.com   ·   calvinhuynh.dev", at: 695, color: slate)
-line("linkedin.com/in/calvinkhuynh   ·   github.com/Calvin-huynh", at: 680, color: slate)
-
-section("EDUCATION", at: 656)
-detail("University of Minnesota Twin Cities · B.S. Computer Science · Expected December 2026",
-       ["College of Science and Engineering · Data Science, Artificial Intelligence, User Experience, Statistics in R"], at: 634)
-section("SELECTED PROJECTS", at: 593)
-detail("Professional Pickleball Match Prediction  |  Python, pandas, scikit-learn",
-       ["Cleaned 388 unique pro doubles matches and built a chronological 95-match holdout.",
-        "The higher-DUPR rule got 80 picks right; logistic regression and a decision tree each got 79."], at: 571)
-detail("Pickleball Match Analyzer  |  React, FastAPI, Python, OpenCV",
-       ["Worked on a video-review prototype with an editable event timeline and low-confidence review.",
-        "Tested where automated labels needed manual review; reported detection limits alongside results."], at: 525)
-detail("Prediction Market Analyzer & Bot  |  Python, REST APIs, SQLite",
-       ["Designed a paper-trading workflow to compare estimates with market prices and log simulated decisions.",
-        "Used AI-assisted research and development in a demo environment; no real-money orders."], at: 479)
-detail("Co-Calendar User Experience  |  Figma, interviews, usability testing",
-       ["Conducted a scheduling interview and shaped demo tasks for a group availability prototype.",
-        "Team testing showed a discoverability issue and informed a proposed calendar-first layout."], at: 433)
-
-section("EXPERIENCE", at: 383)
-detail("Tram’s Hair Styling  |  Salon Operations Assistant  ·  Aug 2018–Present",
-       ["Coordinate appointments and client communications; improved website location and booking information."], at: 361)
-detail("Target  |  Food & Beverage Associate  ·  May 2024–Feb 2026",
-       ["Supported store operations and customers, and trained new team members on procedures."], at: 325)
-detail("Irondale High School  |  Teaching Assistant  ·  Jan–Jun 2023",
-       ["Tutored students one-on-one and in small groups and helped with classroom activities."], at: 289)
-detail("Cub Foods  |  Cashier / Grocery Associate  ·  May–Sep 2022",
-       ["Handled customer transactions and helped train new staff on store procedures."], at: 253)
-
-section("TECHNICAL SKILLS", at: 209)
-line("Analytics: SQL, pandas, NumPy, Matplotlib, R, exploratory data analysis", at: 188)
-line("AI / ML: scikit-learn, logistic regression, decision trees, model evaluation, OpenCV", at: 173)
-line("Programming: Python, Java, C, C++, JavaScript, TypeScript, Git", at: 158)
-line("Web / Cloud: React, FastAPI, REST APIs, HTML, CSS, Vercel, AWS fundamentals", at: 143)
-line("Languages: English and Vietnamese", at: 128)
-
-for (rectangle, url) in [
-    (CGRect(x: 130, y: 691, width: 143, height: 14), "mailto:calvinhuynh2005@gmail.com"),
-    (CGRect(x: 278, y: 691, width: 91, height: 14), "https://calvinhuynh.dev/"),
-    (CGRect(x: 43, y: 676, width: 155, height: 14), "https://www.linkedin.com/in/calvinkhuynh/"),
-    (CGRect(x: 200, y: 676, width: 142, height: 14), "https://github.com/Calvin-huynh")
-] {
-    if let dest = URL(string: url) { pdf.setURL(dest as CFURL, for: rectangle) }
+func project(_ title: String, _ tech: String, _ bullets: [String]) {
+    let bold = serif(10.8, "Bold")
+    draw(title, left, y, bold)
+    draw(" (" + tech + ")", left + lineWidth(title, bold), y, serif(10.25, "Italic"))
+    y -= 13
+    bullets.forEach(bullet)
+    y -= 4.7
 }
+func job(_ company: String, _ location: String, _ role: String, _ dates: String, _ work: [String]) {
+    draw(company, left, y, serif(10.8, "Bold"))
+    rightLine(location, y, serif(10.2))
+    y -= 12.2
+    draw(role, left, y, serif(10.55, "Italic"))
+    rightLine(dates, y, serif(10.25, "Italic"))
+    y -= 12.6
+    work.forEach(bullet)
+    y -= 4.7
+}
+
+draw("Calvin Huynh", left - 6, 779, serif(29, "Bold"))
+rightLine("Twin Cities, MN", 801, serif(9.8))
+rightLinks([("calvinhuynh2005@gmail.com", "mailto:calvinhuynh2005@gmail.com"), ("calvinhuynh.dev", "https://calvinhuynh.dev/")], 789)
+rightLinks([("linkedin.com/in/calvinkhuynh", "https://www.linkedin.com/in/calvinkhuynh/"), ("github.com/Calvin-huynh", "https://github.com/Calvin-huynh")], 777)
+
+heading("EDUCATION")
+draw("University of Minnesota, Twin Cities", left, y, serif(10.8, "Bold"))
+rightLine("Minneapolis, MN", y, serif(10.25))
+y -= 12.6
+draw("College of Science and Engineering", left, y, serif(10.8, "Bold"))
+rightLine("Expected December 2026", y, serif(10.25, "Italic"))
+y -= 12.5
+bullet("Bachelor of Science in Computer Science")
+bullet("Relevant coursework: Data Science, Artificial Intelligence, User Experience, Statistics in R, Algorithms and Data Structures")
+y -= 7
+
+heading("SKILLS")
+bullet("Programming: Python, SQL, R, Java, TypeScript, JavaScript, C++, C, Git")
+bullet("Data Analytics: pandas, NumPy, Matplotlib, exploratory data analysis, visualization, hypothesis testing")
+bullet("AI and Machine Learning: scikit-learn, logistic regression, decision trees, model evaluation, OpenCV")
+bullet("Web and Cloud: React, Next.js, HTML, CSS, FastAPI, REST APIs, Vercel, AWS fundamentals")
+bullet("User Experience: Figma, user interviews, prototyping, usability testing")
+bullet("Languages: English and Vietnamese")
+y -= 7
+
+heading("PROJECTS")
+project("Professional Pickleball Match Prediction", "Python, pandas, scikit-learn", [
+    "Cleaned 388 unique pro men’s doubles matches and evaluated predictions on 95 later matches.",
+    "The higher-DUPR rule got 80 of 95 right; logistic regression and a decision tree each got 79."
+])
+project("Small-Business Web and AI Automation Service", "HTML, CSS, JavaScript, Python", [
+    "Updated the family salon website’s location and contact information and prototyped a booking-request workflow."
+])
+project("Pickleball Match Analyzer", "Python, OpenCV, FastAPI, React", [
+    "Worked on a video-review prototype with an editable timeline. Tested where automated rally labels needed manual review."
+])
+project("AI Business Operations and Automation Platform", "TypeScript, Next.js, OpenAI Agents SDK", [
+    "Prototyped a private dashboard for organizing AI workflows and exploring how people can review suggested actions."
+])
+project("Prediction Market Analyzer and Bot", "Python, REST APIs, SQLite", [
+    "Designed a paper-trading workflow to compare estimates with market prices and log simulated decisions. No real trades."
+])
+project("Co-Calendar User Experience", "Figma, user interviews, usability testing", [
+    "Interviewed a participant and helped design demo tasks. Team testing led to a proposal to make the calendar the first view."
+])
+y -= 3
+
+heading("EXPERIENCE")
+job("Target", "Roseville, MN", "Food and Beverage Associate", "May 2024 – Feb 2026", [
+    "Supported store operations, helped customers, and trained new team members on procedures."
+])
+job("Tram’s Hair Styling", "Minneapolis, MN", "Salon Operations Assistant", "Aug 2018 – Present", [
+    "Coordinate appointments and client communications and support daily salon operations."
+])
+job("Irondale High School", "", "Teaching Assistant", "Jan 2023 – Jun 2023", [
+    "Tutored students individually and in small groups and supported classroom activities."
+])
+job("Cub Foods", "St. Anthony, MN", "Cashier / Grocery Associate", "May 2022 – Sep 2022", [
+    "Handled customer transactions and helped train new staff on store procedures."
+])
+
+precondition(y > 34, "Résumé content exceeded the one-page layout")
 pdf.endPDFPage()
 pdf.closePDF()
-guard let doc = PDFDocument(url: paper), doc.pageCount == 1, doc.string?.contains("Professional Pickleball") == true else { fatalError("Unexpected PDF contents") }
+guard let doc = PDFDocument(url: paper), doc.pageCount == 1, let resumeText = doc.string, resumeText.contains("388 unique") else { fatalError("Unexpected PDF contents") }
+let phonePattern = #"(?<!\d)(?:\+?1[ .-]*)?\(?\d{3}\)?[ .-]*\d{3}[ .-]*\d{4}(?!\d)"#
+precondition(resumeText.range(of: phonePattern, options: .regularExpression) == nil, "Phone number in public résumé")
+precondition(doc.page(at: 0)?.annotations.contains(where: { $0.url?.scheme == "tel" }) == false, "Phone link in public résumé")
 
+if !CommandLine.arguments.contains("--resume-only") {
 let w = 1200, h = 630
 guard let canvas = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { fatalError("Social canvas unavailable") }
 let cardPaper = NSColor(srgbRed: 0.973, green: 0.969, blue: 0.953, alpha: 1)
@@ -113,6 +199,7 @@ printLine(canvas, "Data analytics, software & applied AI", 82, 212, 40, .medium,
 printLine(canvas, "calvinhuynh.dev", 82, 68, 22, .semibold, cardBlue)
 guard let img = canvas.makeImage(), let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) else { fatalError("Could not encode preview") }
 try png.write(to: card)
+}
 
 if let proof = ProcessInfo.processInfo.environment["RESUME_PROOF"], let first = doc.page(at: 0) {
     let thumbnail = first.thumbnail(of: CGSize(width: 850, height: 1100), for: .mediaBox)
@@ -120,4 +207,4 @@ if let proof = ProcessInfo.processInfo.environment["RESUME_PROOF"], let first = 
         try png.write(to: URL(fileURLWithPath: proof))
     }
 }
-print("Verified one-page résumé and generated 1200×630 social preview")
+print("Verified one-page résumé")
